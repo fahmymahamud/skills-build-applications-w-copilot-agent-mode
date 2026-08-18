@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: octofit-mongodb
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_DATABASE: octofit
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - octofit-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: octofit-backend
+    ports:
+      - '8000:8000'
+    environment:
+      PORT: 8000
+      MONGODB_URI: mongodb://mongodb:27017/octofit
+      NODE_ENV: development
+    depends_on:
+      - mongodb
+    networks:
+      - octofit-network
+    volumes:
+      - ./backend/src:/app/src
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: octofit-frontend
+    ports:
+      - '5173:5173'
+    environment:
+      VITE_API_URL: http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - octofit-network
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  mongodb-data:
+
+networks:
+  octofit-network:
+    driver: bridge
